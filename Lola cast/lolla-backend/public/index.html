@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lolla Labs — Casting Digital</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f0eb;
+    --cream: #ede8e1;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --muted: #6b6560;
+    --border: rgba(201,168,76,0.2);
+    --card-bg: rgba(15,13,11,0.95);
+    --success: #4caf83;
+    --error: #c94c4c;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+  body { background:var(--black); color:var(--white); font-family:'Instrument Sans',sans-serif; min-height:100vh; overflow-x:hidden; }
+  body::before { content:''; position:fixed; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events:none; z-index:0; opacity:.5; }
+  header { position:fixed; top:0; left:0; right:0; z-index:100; padding:20px 40px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); background:rgba(10,10,10,0.85); backdrop-filter:blur(20px); }
+  .logo { font-family:'Playfair Display',serif; font-size:1.4rem; font-weight:700; letter-spacing:0.15em; color:var(--gold); }
+  .logo span { color:var(--white); font-weight:400; }
+  .header-tag { font-family:'DM Mono',monospace; font-size:0.65rem; letter-spacing:0.2em; color:var(--muted); text-transform:uppercase; border:1px solid var(--border); padding:4px 12px; }
+  .hero { min-height:100vh; display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:120px 40px 60px; position:relative; z-index:1; }
+  .hero-eyebrow { font-family:'DM Mono',monospace; font-size:0.7rem; letter-spacing:0.3em; color:var(--gold); text-transform:uppercase; margin-bottom:24px; opacity:0; animation:fadeUp 0.8s ease forwards 0.2s; }
+  .hero h1 { font-family:'Playfair Display',serif; font-size:clamp(2.8rem,8vw,7rem); font-weight:900; line-height:1; letter-spacing:-0.02em; margin-bottom:16px; opacity:0; animation:fadeUp 0.9s ease forwards 0.4s; }
+  .hero h1 em { font-style:italic; color:var(--gold); }
+  .hero-sub { font-size:1rem; color:var(--muted); font-weight:300; max-width:420px; line-height:1.7; margin-bottom:48px; opacity:0; animation:fadeUp 0.9s ease forwards 0.6s; }
+  .cta-btn { display:inline-flex; align-items:center; gap:10px; background:var(--gold); color:var(--black); padding:14px 32px; font-family:'DM Mono',monospace; font-size:0.75rem; font-weight:500; letter-spacing:0.15em; text-transform:uppercase; border:none; cursor:pointer; transition:all 0.3s; opacity:0; animation:fadeUp 0.9s ease forwards 0.8s; }
+  .cta-btn:hover { background:var(--gold-light); transform:translateY(-2px); box-shadow:0 8px 32px rgba(201,168,76,0.3); }
+  .cta-btn svg { width:14px; height:14px; }
+  .divider { display:flex; align-items:center; gap:20px; padding:0 40px; margin:20px 0 60px; position:relative; z-index:1; }
+  .divider::before,.divider::after { content:''; flex:1; height:1px; background:var(--border); }
+  .divider-text { font-family:'DM Mono',monospace; font-size:0.65rem; color:var(--muted); letter-spacing:0.25em; text-transform:uppercase; white-space:nowrap; }
+  .form-section { max-width:680px; margin:0 auto; padding:0 24px 80px; position:relative; z-index:1; }
+  .form-section h2 { font-family:'Playfair Display',serif; font-size:1.8rem; font-weight:700; margin-bottom:8px; }
+  .form-section p { color:var(--muted); font-size:0.9rem; margin-bottom:40px; line-height:1.6; }
+  .steps { display:flex; gap:0; margin-bottom:40px; border:1px solid var(--border); overflow:hidden; }
+  .step { flex:1; padding:12px; text-align:center; font-family:'DM Mono',monospace; font-size:0.65rem; letter-spacing:0.15em; color:var(--muted); text-transform:uppercase; transition:all 0.3s; }
+  .step.active { background:var(--gold); color:var(--black); font-weight:500; }
+  .step.done { color:var(--gold); }
+  .step+.step { border-left:1px solid var(--border); }
+  .panel { display:none; }
+  .panel.active { display:block; animation:fadeUp 0.4s ease; }
+  .field-group { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+  .field-group.full { grid-template-columns:1fr; }
+  .field { display:flex; flex-direction:column; gap:8px; }
+  label { font-family:'DM Mono',monospace; font-size:0.65rem; letter-spacing:0.2em; color:var(--gold); text-transform:uppercase; }
+  input,select,textarea { background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--white); padding:12px 16px; font-family:'Instrument Sans',sans-serif; font-size:0.9rem; outline:none; transition:border-color 0.2s,background 0.2s; -webkit-appearance:none; border-radius:0; width:100%; }
+  input:focus,select:focus,textarea:focus { border-color:var(--gold); background:rgba(201,168,76,0.06); }
+  input::placeholder,textarea::placeholder { color:rgba(255,255,255,0.2); }
+  select option { background:#1a1a1a; color:var(--white); }
+  textarea { resize:vertical; min-height:100px; }
+  .measurements { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px; }
+  .upload-zone { border:1px dashed rgba(201,168,76,0.4); padding:48px 24px; text-align:center; cursor:pointer; transition:all 0.3s; position:relative; margin-bottom:16px; background:rgba(201,168,76,0.02); }
+  .upload-zone:hover,.upload-zone.dragover { border-color:var(--gold); background:rgba(201,168,76,0.06); }
+  .upload-zone input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; padding:0; border:none; background:transparent; }
+  .upload-icon { width:40px; height:40px; margin:0 auto 16px; color:var(--gold); opacity:0.6; }
+  .upload-title { font-family:'Playfair Display',serif; font-size:1.1rem; margin-bottom:8px; }
+  .upload-hint { font-family:'DM Mono',monospace; font-size:0.65rem; color:var(--muted); letter-spacing:0.1em; }
+  .previews { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:24px; }
+  .preview-item { position:relative; aspect-ratio:2/3; overflow:hidden; background:rgba(255,255,255,0.04); border:1px solid var(--border); }
+  .preview-item img { width:100%; height:100%; object-fit:cover; display:block; }
+  .preview-item .remove-btn { position:absolute; top:6px; right:6px; background:rgba(0,0,0,0.7); border:none; color:var(--white); cursor:pointer; padding:4px; display:flex; align-items:center; justify-content:center; transition:background 0.2s; }
+  .preview-item .remove-btn:hover { background:var(--error); }
+  .preview-item .remove-btn svg { width:14px; height:14px; }
+  .preview-label { position:absolute; bottom:0; left:0; right:0; font-family:'DM Mono',monospace; font-size:0.6rem; color:var(--white); background:rgba(0,0,0,0.7); padding:4px 6px; letter-spacing:0.1em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tags-container { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:24px; }
+  .tag { border:1px solid var(--border); padding:6px 14px; font-family:'DM Mono',monospace; font-size:0.65rem; letter-spacing:0.1em; color:var(--muted); cursor:pointer; transition:all 0.2s; text-transform:uppercase; user-select:none; }
+  .tag.selected { border-color:var(--gold); color:var(--gold); background:rgba(201,168,76,0.08); }
+  .upload-progress { display:none; margin-bottom:24px; }
+  .upload-progress.visible { display:block; }
+  .progress-label { font-family:'DM Mono',monospace; font-size:0.65rem; color:var(--muted); letter-spacing:0.1em; margin-bottom:8px; display:flex; justify-content:space-between; }
+  .progress-bar { height:2px; background:rgba(255,255,255,0.08); overflow:hidden; }
+  .progress-fill { height:100%; background:var(--gold); width:0%; transition:width 0.3s ease; }
+  .btn-row { display:flex; gap:12px; justify-content:space-between; margin-top:32px; }
+  .btn { padding:14px 28px; font-family:'DM Mono',monospace; font-size:0.75rem; letter-spacing:0.15em; text-transform:uppercase; cursor:pointer; border:none; transition:all 0.25s; display:inline-flex; align-items:center; gap:8px; }
+  .btn-primary { background:var(--gold); color:var(--black); font-weight:500; flex:1; justify-content:center; }
+  .btn-primary:hover { background:var(--gold-light); box-shadow:0 4px 24px rgba(201,168,76,0.3); }
+  .btn-primary:disabled { opacity:0.4; cursor:not-allowed; }
+  .btn-secondary { background:transparent; color:var(--muted); border:1px solid var(--border); }
+  .btn-secondary:hover { color:var(--white); border-color:rgba(255,255,255,0.3); }
+  .btn svg { width:14px; height:14px; }
+  .success-screen { text-align:center; padding:60px 20px; display:none; animation:fadeUp 0.6s ease; }
+  .success-screen.visible { display:block; }
+  .success-icon { width:64px; height:64px; border:2px solid var(--gold); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 24px; color:var(--gold); }
+  .success-screen h2 { font-family:'Playfair Display',serif; font-size:2rem; margin-bottom:12px; }
+  .success-screen p { color:var(--muted); font-size:0.9rem; max-width:380px; margin:0 auto 32px; }
+  .protocol-id { font-family:'DM Mono',monospace; font-size:0.85rem; color:var(--gold); border:1px solid var(--border); padding:12px 24px; display:inline-block; letter-spacing:0.15em; margin-bottom:32px; }
+  .notice { padding:12px 16px; font-family:'DM Mono',monospace; font-size:0.7rem; letter-spacing:0.05em; border-left:3px solid; margin-bottom:20px; display:none; }
+  .notice.visible { display:block; animation:fadeUp 0.3s ease; }
+  .notice.error { border-color:var(--error); color:var(--error); background:rgba(201,76,76,0.06); }
+  .notice.info { border-color:var(--gold); color:var(--gold); background:rgba(201,168,76,0.06); }
+  .analysis-section { max-width:680px; margin:0 auto; padding:0 24px 80px; position:relative; z-index:1; display:none; }
+  .analysis-section.visible { display:block; }
+  .analysis-card { border:1px solid var(--border); background:var(--card-bg); padding:28px; margin-bottom:20px; position:relative; overflow:hidden; }
+  .analysis-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,var(--gold),transparent); }
+  .analysis-header { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+  .analysis-dot { width:8px; height:8px; background:var(--gold); border-radius:50%; animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+  .analysis-title { font-family:'DM Mono',monospace; font-size:0.7rem; letter-spacing:0.2em; color:var(--gold); text-transform:uppercase; }
+  .analysis-body { font-size:0.9rem; line-height:1.7; color:rgba(245,240,235,0.85); }
+  .score-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .score-item { border:1px solid var(--border); padding:14px; }
+  .score-label { font-family:'DM Mono',monospace; font-size:0.6rem; letter-spacing:0.15em; color:var(--muted); text-transform:uppercase; margin-bottom:6px; }
+  .score-value { font-family:'Playfair Display',serif; font-size:1.8rem; color:var(--gold); line-height:1; margin-bottom:4px; }
+  .score-desc { font-size:0.78rem; color:rgba(245,240,235,0.6); line-height:1.5; }
+  .analyzing { display:flex; align-items:center; gap:12px; color:var(--muted); font-family:'DM Mono',monospace; font-size:0.75rem; letter-spacing:0.1em; }
+  .spinner { width:16px; height:16px; border:2px solid rgba(201,168,76,0.2); border-top-color:var(--gold); border-radius:50%; animation:spin 0.8s linear infinite; flex-shrink:0; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  footer { text-align:center; padding:40px; position:relative; z-index:1; border-top:1px solid var(--border); margin-top:40px; }
+  footer p { font-family:'DM Mono',monospace; font-size:0.65rem; letter-spacing:0.2em; color:var(--muted); text-transform:uppercase; }
+  .bg-glow { position:fixed; pointer-events:none; z-index:0; border-radius:50%; filter:blur(120px); }
+  .bg-glow-1 { width:500px;height:500px; background:radial-gradient(circle,rgba(201,168,76,0.06),transparent 70%); top:-100px;right:-100px; }
+  .bg-glow-2 { width:400px;height:400px; background:radial-gradient(circle,rgba(201,168,76,0.04),transparent 70%); bottom:100px;left:-100px; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+  @media(max-width:600px){
+    header{padding:16px 20px}
+    .hero{padding:100px 24px 40px}
+    .form-section,.analysis-section{padding:0 16px 60px}
+    .field-group{grid-template-columns:1fr}
+    .measurements{grid-template-columns:repeat(2,1fr)}
+    .previews{grid-template-columns:repeat(2,1fr)}
+    .steps .step{font-size:0.55rem;padding:10px 4px}
+    .btn-row{flex-direction:column-reverse}
+    .score-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="bg-glow bg-glow-1"></div>
+<div class="bg-glow bg-glow-2"></div>
+
+<header>
+  <div class="logo">LOLLA<span>labs</span></div>
+  <div class="header-tag">Casting Digital 2025</div>
+</header>
+
+<section class="hero" id="top">
+  <div class="hero-eyebrow">Submissão de Book</div>
+  <h1>Seu Talento<br><em>Em Foco</em></h1>
+  <p class="hero-sub">Envie seu portfólio digital para avaliação pela equipe Lolla Labs. Análise profissional em até 72h.</p>
+  <button class="cta-btn" onclick="document.getElementById('form-anchor').scrollIntoView({behavior:'smooth'})">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+    Iniciar Candidatura
+  </button>
+</section>
+
+<div class="divider"><span class="divider-text">Formulário de Inscrição</span></div>
+<div id="form-anchor"></div>
+
+<section class="form-section">
+  <h2>Cadastro do Modelo</h2>
+  <p>Preencha seus dados e faça upload do seu book fotográfico.</p>
+
+  <div class="steps">
+    <div class="step active" id="step-1">01 Dados</div>
+    <div class="step" id="step-2">02 Medidas</div>
+    <div class="step" id="step-3">03 Book</div>
+    <div class="step" id="step-4">04 Revisão</div>
+  </div>
+
+  <div id="notice" class="notice"></div>
+
+  <!-- PANEL 1 -->
+  <div class="panel active" id="panel-1">
+    <div class="field-group">
+      <div class="field"><label>Nome</label><input type="text" id="fn" placeholder="Primeiro nome" autocomplete="given-name"></div>
+      <div class="field"><label>Sobrenome</label><input type="text" id="ln" placeholder="Sobrenome" autocomplete="family-name"></div>
+    </div>
+    <div class="field-group">
+      <div class="field"><label>E-mail</label><input type="email" id="email" placeholder="seu@email.com" autocomplete="email"></div>
+      <div class="field"><label>WhatsApp</label><input type="tel" id="phone" placeholder="+55 11 99999-9999" autocomplete="tel"></div>
+    </div>
+    <div class="field-group">
+      <div class="field"><label>Data de Nascimento</label><input type="date" id="dob"></div>
+      <div class="field"><label>Cidade / Estado</label><input type="text" id="city" placeholder="São Paulo, SP"></div>
+    </div>
+    <div class="field-group full">
+      <div class="field"><label>Instagram</label><input type="text" id="instagram" placeholder="@seuuser"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="goTo(2)">Próximo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+
+  <!-- PANEL 2 -->
+  <div class="panel" id="panel-2">
+    <div class="field-group full">
+      <div class="field"><label>Gênero / Categoria</label>
+        <select id="gender">
+          <option value="">Selecione...</option>
+          <option>Feminino</option><option>Masculino</option><option>Não-binário</option>
+          <option>Transgênero Feminino</option><option>Transgênero Masculino</option><option>Prefiro não informar</option>
+        </select>
+      </div>
+    </div>
+    <label style="display:block;margin-bottom:12px">Medidas</label>
+    <div class="measurements">
+      <div class="field"><label>Altura (cm)</label><input type="number" id="height" placeholder="175"></div>
+      <div class="field"><label>Peso (kg)</label><input type="number" id="weight" placeholder="62"></div>
+      <div class="field"><label>Busto (cm)</label><input type="number" id="bust" placeholder="86"></div>
+      <div class="field"><label>Cintura (cm)</label><input type="number" id="waist" placeholder="62"></div>
+      <div class="field"><label>Quadril (cm)</label><input type="number" id="hip" placeholder="90"></div>
+      <div class="field"><label>Manequim</label><input type="text" id="size" placeholder="38"></div>
+      <div class="field"><label>Calçado (BR)</label><input type="number" id="shoe" placeholder="38"></div>
+      <div class="field"><label>Olhos</label>
+        <select id="eyes"><option value="">Cor...</option><option>Castanho escuro</option><option>Castanho claro</option><option>Verde</option><option>Azul</option><option>Cinza</option><option>Avelã</option><option>Mel</option></select>
+      </div>
+      <div class="field"><label>Cabelo</label>
+        <select id="hair"><option value="">Tipo...</option><option>Liso loiro</option><option>Liso castanho</option><option>Liso preto</option><option>Ondulado loiro</option><option>Ondulado castanho</option><option>Cacheado</option><option>Crespo</option><option>Ruivo</option></select>
+      </div>
+    </div>
+    <label style="display:block;margin-bottom:12px">Experiência Anterior</label>
+    <div class="tags-container" id="exp-tags">
+      <div class="tag" onclick="toggleTag(this)">Editorial</div>
+      <div class="tag" onclick="toggleTag(this)">Comercial</div>
+      <div class="tag" onclick="toggleTag(this)">Passarela</div>
+      <div class="tag" onclick="toggleTag(this)">Fitness</div>
+      <div class="tag" onclick="toggleTag(this)">Beleza</div>
+      <div class="tag" onclick="toggleTag(this)">Digital</div>
+      <div class="tag" onclick="toggleTag(this)">Iniciante</div>
+      <div class="tag" onclick="toggleTag(this)">Ator/Atriz</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goTo(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Voltar</button>
+      <button class="btn btn-primary" onclick="goTo(3)">Próximo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+
+  <!-- PANEL 3 -->
+  <div class="panel" id="panel-3">
+    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:24px;line-height:1.6">Faça upload de <strong style="color:var(--white)">3 a 10 fotos</strong>. JPG, PNG ou WEBP · máx 8 MB por foto.</p>
+    <div class="upload-zone" id="upload-zone">
+      <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" multiple>
+      <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+      <div class="upload-title">Toque para selecionar fotos</div>
+      <div class="upload-hint">ou arraste aqui · JPG, PNG, WEBP · máx 8 MB cada</div>
+    </div>
+    <div class="previews" id="previews"></div>
+    <div class="upload-progress" id="upload-progress">
+      <div class="progress-label"><span>Processando imagens...</span><span id="progress-pct">0%</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+    <div class="field-group full" style="margin-top:8px">
+      <div class="field"><label>Observações (opcional)</label><textarea id="notes" placeholder="Especialidades, disponibilidade, restrições..."></textarea></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goTo(2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Voltar</button>
+      <button class="btn btn-primary" onclick="goTo(4)">Revisar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+
+  <!-- PANEL 4 -->
+  <div class="panel" id="panel-4">
+    <div id="review-content" style="margin-bottom:24px"></div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goTo(3)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Editar</button>
+      <button class="btn btn-primary" id="submit-btn" onclick="submitCasting()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        Enviar Candidatura
+      </button>
+    </div>
+  </div>
+
+  <!-- SUCCESS -->
+  <div class="success-screen" id="success-screen">
+    <div class="success-icon">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <h2>Candidatura Enviada!</h2>
+    <p>Seu book está sendo analisado pela equipe Lolla Labs. Retornaremos em até 72 horas.</p>
+    <div class="protocol-id" id="protocol-id">PROTOCOLO: LL-000000</div>
+    <button class="btn btn-primary" id="analise-btn" onclick="startAnalysis()" style="margin:0 auto;display:flex">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      Ver Análise Prévia (IA)
+    </button>
+  </div>
+</section>
+
+<!-- AI ANALYSIS -->
+<section class="analysis-section" id="analysis-section">
+  <div class="divider"><span class="divider-text">Análise Preliminar — Agente Lolla</span></div>
+  <div style="margin-top:40px">
+    <div class="analysis-card">
+      <div class="analysis-header"><div class="analysis-dot"></div><div class="analysis-title">Avaliação do Perfil</div></div>
+      <div class="analysis-body" id="analysis-profile"><div class="analyzing"><div class="spinner"></div>Analisando perfil...</div></div>
+    </div>
+    <div class="analysis-card">
+      <div class="analysis-header"><div class="analysis-dot"></div><div class="analysis-title">Pontos de Destaque</div></div>
+      <div class="analysis-body" id="analysis-highlights"><div class="analyzing"><div class="spinner"></div>Identificando potenciais...</div></div>
+    </div>
+    <div class="analysis-card">
+      <div class="analysis-header"><div class="analysis-dot"></div><div class="analysis-title">Recomendações</div></div>
+      <div class="analysis-body" id="analysis-recommendations"><div class="analyzing"><div class="spinner"></div>Gerando recomendações...</div></div>
+    </div>
+    <div class="analysis-card">
+      <div class="analysis-header"><div class="analysis-dot"></div><div class="analysis-title">Score de Adequação</div></div>
+      <div class="analysis-body" id="analysis-score"><div class="analyzing"><div class="spinner"></div>Calculando compatibilidade...</div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>&copy; 2025 Lolla Labs · Casting Digital · Todos os direitos reservados</p>
+</footer>
+
+<script>
+// ── CONFIG ──
+// Em produção aponte para seu servidor Node.js
+const API_BASE = window.location.hostname === 'localhost'
+  ? 'http://localhost:3000/api'
+  : '/api'; // mesmo servidor em produção
+
+const state = { currentStep:1, files:[], protocolo:null };
+
+// ── NAVIGATION ──
+function goTo(step){
+  hideNotice();
+  if(step > state.currentStep && !validateStep(state.currentStep)) return;
+  state.currentStep = step;
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.step').forEach((s,i)=>{
+    s.classList.remove('active','done');
+    if(i+1<step) s.classList.add('done');
+    if(i+1===step) s.classList.add('active');
+  });
+  document.getElementById(`panel-${step}`).classList.add('active');
+  document.getElementById('form-anchor').scrollIntoView({behavior:'smooth',block:'start'});
+  if(step===4) buildReview();
+}
+
+function validateStep(step){
+  if(step===1){
+    if(!v('fn')||!v('ln')||!v('email')||!v('phone')||!v('dob')||!v('city')){
+      showNotice('Por favor, preencha todos os campos.','error'); return false;
+    }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))){
+      showNotice('Insira um e-mail válido.','error'); return false;
+    }
+  }
+  if(step===2){
+    if(!v('gender')||!v('height')||!v('weight')){
+      showNotice('Preencha gênero, altura e peso.','error'); return false;
+    }
+  }
+  if(step===3){
+    if(state.files.length<3){
+      showNotice('Faça upload de pelo menos 3 fotos.','error'); return false;
+    }
+  }
+  return true;
+}
+
+function v(id){ return document.getElementById(id)?.value?.trim()||''; }
+function showNotice(msg,type='error'){
+  const n=document.getElementById('notice');
+  n.textContent=msg; n.className=`notice visible ${type}`;
+}
+function hideNotice(){ document.getElementById('notice').classList.remove('visible'); }
+
+// ── FILE UPLOAD ──
+const fileInput = document.getElementById('file-input');
+const uploadZone = document.getElementById('upload-zone');
+fileInput.addEventListener('change', e=>handleFiles(e.target.files));
+uploadZone.addEventListener('dragover', e=>{e.preventDefault();uploadZone.classList.add('dragover');});
+uploadZone.addEventListener('dragleave', ()=>uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e=>{
+  e.preventDefault(); uploadZone.classList.remove('dragover');
+  handleFiles(e.dataTransfer.files);
+});
+
+function handleFiles(files){
+  const allowed=['image/jpeg','image/png','image/webp'];
+  const maxSize=8*1024*1024;
+  Array.from(files).forEach(file=>{
+    if(state.files.length>=10){showNotice('Máximo de 10 fotos.','error');return;}
+    if(!allowed.includes(file.type)){showNotice(`Formato inválido: ${file.name}`,'error');return;}
+    if(file.size>maxSize){showNotice(`Arquivo muito grande: ${file.name} (máx 8 MB)`,'error');return;}
+    state.files.push(file);
+  });
+  if(state.files.length) simulateProgress(()=>renderPreviews());
+  hideNotice();
+}
+
+function simulateProgress(cb){
+  const bar=document.getElementById('upload-progress');
+  const fill=document.getElementById('progress-fill');
+  const pct=document.getElementById('progress-pct');
+  bar.classList.add('visible'); let p=0;
+  const iv=setInterval(()=>{
+    p+=Math.random()*15+5;
+    if(p>=100){p=100;clearInterval(iv);setTimeout(()=>{bar.classList.remove('visible');cb();},300);}
+    fill.style.width=p+'%'; pct.textContent=Math.floor(p)+'%';
+  },80);
+}
+
+function renderPreviews(){
+  const c=document.getElementById('previews'); c.innerHTML='';
+  state.files.forEach((file,i)=>{
+    const url=URL.createObjectURL(file);
+    const item=document.createElement('div'); item.className='preview-item';
+    item.innerHTML=`<img src="${url}" alt="${file.name}">
+      <div class="preview-label">${file.name.length>18?file.name.slice(0,16)+'…':file.name}</div>
+      <button class="remove-btn" onclick="removeFile(${i})">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>`;
+    c.appendChild(item);
+  });
+}
+
+function removeFile(i){ state.files.splice(i,1); renderPreviews(); }
+function toggleTag(el){ el.classList.toggle('selected'); }
+
+// ── REVIEW ──
+function buildReview(){
+  const exp=[...document.querySelectorAll('#exp-tags .tag.selected')].map(t=>t.textContent).join(', ')||'Nenhuma';
+  document.getElementById('review-content').innerHTML=`
+    <div style="display:grid;gap:16px">
+      ${rc('Dados Pessoais',`<b>${v('fn')} ${v('ln')}</b><br>${v('email')} · ${v('phone')}<br>Nasc.: ${v('dob')} · ${v('city')}${v('instagram')?`<br>${v('instagram')}`:''}` )}
+      ${rc('Perfil Físico',`${v('gender')} · ${v('height')}cm / ${v('weight')}kg<br>Busto: ${v('bust')||'—'} · Cintura: ${v('waist')||'—'} · Quadril: ${v('hip')||'—'}<br>Manequim: ${v('size')||'—'} · Calçado: ${v('shoe')||'—'}<br>Olhos: ${v('eyes')||'—'} · Cabelo: ${v('hair')||'—'}<br>Exp: ${exp}`)}
+      ${rc('Book',`${state.files.length} foto${state.files.length!==1?'s':''} selecionada${state.files.length!==1?'s':''}${v('notes')?`<br>${v('notes')}`:''}`)}
+    </div>`;
+}
+
+function rc(title,content){
+  return `<div style="border:1px solid var(--border);padding:20px">
+    <div style="font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.2em;color:var(--gold);text-transform:uppercase;margin-bottom:10px">${title}</div>
+    <div style="font-size:0.88rem;line-height:1.7;color:rgba(245,240,235,0.8)">${content}</div>
+  </div>`;
+}
+
+// ── SUBMIT → chama POST /api/casting ──
+async function submitCasting(){
+  const btn=document.getElementById('submit-btn');
+  btn.disabled=true;
+  btn.innerHTML=`<div class="spinner" style="width:14px;height:14px;border-width:2px"></div> Enviando...`;
+
+  try {
+    const formData = new FormData();
+
+    // Dados pessoais
+    formData.append('nome',          `${v('fn')} ${v('ln')}`);
+    formData.append('email',         v('email'));
+    formData.append('telefone',      v('phone'));
+    formData.append('dataNascimento',v('dob'));
+    formData.append('cidade',        v('city'));
+    formData.append('instagram',     v('instagram'));
+
+    // Medidas
+    formData.append('genero',  v('gender'));
+    formData.append('altura',  v('height'));
+    formData.append('peso',    v('weight'));
+    formData.append('busto',   v('bust'));
+    formData.append('cintura', v('waist'));
+    formData.append('quadril', v('hip'));
+    formData.append('manequim',v('size'));
+    formData.append('calcado', v('shoe'));
+    formData.append('olhos',   v('eyes'));
+    formData.append('cabelo',  v('hair'));
+
+    // Experiências (múltiplos valores)
+    [...document.querySelectorAll('#exp-tags .tag.selected')]
+      .forEach(t => formData.append('experiencia', t.textContent));
+
+    formData.append('observacoes', v('notes'));
+
+    // Fotos
+    state.files.forEach(file => formData.append('fotos', file));
+
+    const res  = await fetch(`${API_BASE}/casting`, { method:'POST', body:formData });
+    const data = await res.json();
+
+    if(!res.ok) throw new Error(data.erro || 'Erro ao enviar candidatura.');
+
+    state.protocolo = data.protocolo;
+    document.getElementById('protocol-id').textContent = `PROTOCOLO: ${data.protocolo}`;
+    document.getElementById('panel-4').style.display='none';
+    document.getElementById('success-screen').classList.add('visible');
+    document.querySelector('.steps').style.display='none';
+    document.getElementById('form-anchor').scrollIntoView({behavior:'smooth'});
+
+  } catch(err) {
+    showNotice(`Erro: ${err.message}`, 'error');
+    btn.disabled=false;
+    btn.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg> Tentar novamente`;
+  }
+}
+
+// ── ANÁLISE → chama POST /api/analise/:protocolo ──
+async function startAnalysis(){
+  if(!state.protocolo) return;
+  document.getElementById('analise-btn').disabled=true;
+  document.getElementById('analysis-section').classList.add('visible');
+  document.getElementById('analysis-section').scrollIntoView({behavior:'smooth',block:'start'});
+
+  try {
+    const res  = await fetch(`${API_BASE}/analise/${state.protocolo}`, {method:'POST'});
+    const data = await res.json();
+
+    if(!res.ok) throw new Error(data.erro || 'Análise indisponível.');
+
+    const a = data.analise;
+
+    typeIn('analysis-profile', a.avaliacao || 'Análise não disponível.');
+    await delay(300);
+
+    const destaques = (a.destaques||[]).map((d,i)=>`${i+1}. ${d}`).join('\n');
+    typeIn('analysis-highlights', destaques || 'Nenhum destaque identificado.');
+    await delay(300);
+
+    const recs = (a.recomendacoes||[]).map((r,i)=>`→ ${r}`).join('\n');
+    typeIn('analysis-recommendations', recs || 'Nenhuma recomendação gerada.');
+    await delay(300);
+
+    renderScores('analysis-score', a.scores, a.notaGeral);
+
+  } catch(err) {
+    ['analysis-profile','analysis-highlights','analysis-recommendations','analysis-score'].forEach(id=>{
+      document.getElementById(id).innerHTML=`<span style="color:var(--muted);font-size:0.8rem">Análise temporariamente indisponível. Nossa equipe revisará manualmente.</span>`;
+    });
+  }
+}
+
+function renderScores(id, scores, notaGeral){
+  if(!scores){ document.getElementById(id).textContent='Scores não disponíveis.'; return; }
+  const labels={
+    perfilComercial:'Perfil Comercial',
+    versatilidade:'Versatilidade',
+    potencialEditorial:'Potencial Editorial',
+    aptidaoDigital:'Aptidão Digital'
+  };
+  let html=`<div class="score-grid">`;
+  Object.entries(scores).forEach(([k,s])=>{
+    html+=`<div class="score-item">
+      <div class="score-label">${labels[k]||k}</div>
+      <div class="score-value">${s.nota}<span style="font-size:1rem;color:var(--muted)">/10</span></div>
+      <div class="score-desc">${s.descricao||''}</div>
+    </div>`;
+  });
+  html+=`</div>`;
+  if(notaGeral) html+=`<div style="text-align:center;margin-top:20px;font-family:'Playfair Display',serif;font-size:1rem;color:var(--muted)">Nota Geral: <span style="color:var(--gold);font-size:1.4rem">${notaGeral}</span>/10</div>`;
+  document.getElementById(id).innerHTML=html;
+}
+
+function typeIn(id,text){
+  const el=document.getElementById(id); el.style.whiteSpace='pre-wrap'; el.textContent=''; let i=0;
+  const iv=setInterval(()=>{ el.textContent=text.slice(0,i); i+=4; if(i>text.length){el.textContent=text;clearInterval(iv);} },10);
+}
+
+function delay(ms){ return new Promise(r=>setTimeout(r,ms)); }
+</script>
+</body>
+</html>
